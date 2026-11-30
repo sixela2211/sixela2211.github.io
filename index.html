@@ -8,7 +8,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-  :root{--bg:#0d0d12;--fg:#f4f1ea;--acc:#ff5a1f;--acc2:#2de2c8;--mut:#8a8a99;--card:#17171f}
+  :root{--bg:#0d0d12;--fg:#f4f1ea;--acc:#ff5a1f;--acc2:#2de2c8;--mut:#8a8a99;--card:#17171f;--bad:#ff3b5c}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
   body.phoneMode{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -19,17 +19,15 @@
   button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:12px 18px;background:#2a2a36;color:var(--fg);font-weight:700}
   button.primary{background:var(--acc);color:#fff;font-size:18px;padding:16px 22px}
   button.ghost{background:transparent;border:2px solid #3a3a48}
-  /* HOME */
   #home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;
     background:radial-gradient(circle at 30% 20%,#2a1408 0,transparent 50%),radial-gradient(circle at 80% 80%,#062a26 0,transparent 50%),var(--bg)}
   #home p.sub{color:var(--mut);max-width:520px}
   .modes{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
-  .mode{width:230px;padding:26px 20px;border-radius:20px;background:var(--card);border:2px solid #262632;text-align:center;transition:.15s}
+  .mode{width:230px;padding:26px 20px;border-radius:20px;background:var(--card);border:2px solid #262632;text-align:center;transition:.15s;cursor:pointer}
   .mode:hover{border-color:var(--acc);transform:translateY(-3px)}
   .mode .ico{font-size:52px}.mode b{display:block;font-size:20px;margin:8px 0 4px}.mode small{color:var(--mut)}
   .mode.reco{border-color:var(--acc2)}
   .mode.soon{opacity:.45;pointer-events:none}
-  /* PC */
   #scene{position:absolute;inset:0}
   #hud{position:absolute;inset:0;pointer-events:none}
   #hudTL{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
@@ -42,16 +40,18 @@
   #comboLbl{font-weight:900;color:var(--acc);font-size:22px;min-height:28px}
   #comboBar{height:5px;background:var(--acc);border-radius:3px;margin-left:auto;width:0}
   #speedLbl{color:#fff;opacity:.85;font-size:14px;margin-top:4px}
-  #popup{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.6)}
-  #popup.show{animation:pop 1.6s ease-out forwards}
-  #popName{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(48px,7vw,96px);color:#fff;-webkit-text-stroke:2px #000;letter-spacing:2px}
+  #popup{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.6);white-space:nowrap}
+  #popup.show{animation:pop 1.5s ease-out forwards}
+  #popName{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(44px,7vw,92px);color:#fff;-webkit-text-stroke:2px #000;letter-spacing:2px}
+  #popup.fail #popName{color:var(--bad)}
   #popPts{font-size:30px;font-weight:900;color:var(--acc2)}
   @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
-  #manualLbl{position:absolute;left:50%;top:48%;transform:translateX(-50%);font-weight:900;font-size:26px;color:var(--acc2);text-shadow:0 2px 10px #000}
+  #manualLbl{position:absolute;left:50%;top:46%;transform:translateX(-50%);font-weight:900;font-size:26px;color:var(--acc2);text-shadow:0 2px 10px #000}
   #history{position:absolute;left:16px;bottom:44px;display:flex;flex-direction:column-reverse;gap:4px;font-size:15px}
   #history div{background:rgba(10,10,16,.6);padding:4px 12px;border-radius:8px}
   #history div b{color:var(--acc2);margin-left:8px}
-  #help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;opacity:.75;background:rgba(0,0,0,.4);padding:4px 12px;border-radius:999px;white-space:nowrap}
+  #history div.f b{color:var(--bad)}
+  #help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;opacity:.8;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:999px;white-space:nowrap}
   .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,8,12,.82);backdrop-filter:blur(8px)}
   .panel{background:var(--card);border-radius:24px;padding:30px 36px;text-align:center;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:14px;border:2px solid #262632}
   .panel p{color:var(--mut);font-size:15px}
@@ -59,42 +59,44 @@
   .bigcode{font-family:Impact,"Arial Black",sans-serif;font-size:46px;letter-spacing:10px;color:var(--acc)}
   #warn,#pWarn{color:#ffb347;font-size:13px;max-width:380px}
   #url{font-size:11px;color:var(--mut);word-break:break-all}
-  /* PHONE */
-  #phone{display:flex;flex-direction:column;padding:20px;padding-top:max(20px,env(safe-area-inset-top));overflow:auto}
+  #phone{display:flex;flex-direction:column;padding:18px;padding-top:max(18px,env(safe-area-inset-top));overflow:auto}
   #pJoin{display:flex;flex-direction:column;gap:16px;align-items:stretch;text-align:center;margin:auto 0}
   #pJoin h1{font-size:54px}
   #joinCode{font-family:Impact,"Arial Black",sans-serif;font-size:40px;text-align:center;letter-spacing:10px;text-transform:uppercase;padding:12px;border-radius:14px;border:2px solid #333;background:#111;color:var(--acc)}
-  .status{color:var(--acc2);font-weight:700;min-height:22px}
+  .status{color:var(--acc2);font-weight:700;min-height:22px;text-align:center}
   .howto{text-align:left;color:var(--mut);font-size:14px;padding-left:18px;line-height:1.5}
-  #pCtrl{display:flex;flex-direction:column;gap:14px;height:100%}
-  #pBoardWrap{perspective:500px;display:flex;justify-content:center;padding:10px 0}
-  #pBoard{width:90px;height:230px;border-radius:45px;background:linear-gradient(#ff5a1f,#ff9a3c);box-shadow:0 10px 30px rgba(255,90,31,.35);position:relative;transition:transform .05s linear}
-  #pBoard .nose{position:absolute;top:14px;width:100%;text-align:center;font-size:11px;font-weight:900;color:#fff}
-  #pTrick{font-family:Impact,"Arial Black",sans-serif;font-size:42px;text-align:center;min-height:50px}
-  #pTrick.bump{animation:bump .4s}
-  @keyframes bump{0%{transform:scale(1.4);color:var(--acc)}100%{transform:scale(1)}}
+  #pCtrl{display:flex;flex-direction:column;gap:12px;min-height:100%}
+  #pBoardWrap{perspective:500px;display:flex;justify-content:center;padding:6px 0}
+  #pBoard{width:80px;height:200px;border-radius:40px;background:linear-gradient(#ff5a1f,#ff9a3c);box-shadow:0 10px 30px rgba(255,90,31,.35);position:relative}
+  #pBoard .nose{position:absolute;top:12px;width:100%;text-align:center;font-size:10px;font-weight:900;color:#fff}
+  #pTrick{font-family:Impact,"Arial Black",sans-serif;font-size:38px;text-align:center;min-height:46px}
+  #pTrick.bump{animation:bump .35s}
+  #pTrick.fail{color:var(--bad)}
+  @keyframes bump{0%{transform:scale(1.4)}100%{transform:scale(1)}}
   #pScore{text-align:center;color:var(--acc2);font-weight:700;min-height:20px}
-  #pDebug{text-align:center;color:var(--mut);font-size:12px;min-height:16px}
-  .prow{display:flex;gap:10px}.prow button{flex:1}
+  #pDebug{text-align:center;color:var(--mut);font-size:12px;min-height:16px;font-variant-numeric:tabular-nums}
+  .prow{display:flex;gap:10px}.prow button{flex:1;font-size:14px;padding:12px 8px}
   label.sl{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
-  #pushZone{flex:1;min-height:110px;border-radius:20px;border:2px dashed #3a3a48;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:var(--mut)}
+  #pushZone{flex:1;min-height:100px;border-radius:20px;border:2px dashed #3a3a48;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:var(--mut)}
   #pushZone.hit{background:rgba(45,226,200,.15);border-color:var(--acc2);color:var(--acc2)}
+  #wiz{background:#1f1a12;border:2px solid var(--acc);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #wizTitle{font-family:Impact,"Arial Black",sans-serif;font-size:30px;color:var(--acc)}
+  #wizText{font-size:15px;line-height:1.4}
+  #wizMsg{font-size:13px;color:#ffb347;min-height:18px}
 </style>
 </head>
 <body>
 
-<!-- ============ ACCUEIL ============ -->
 <div id="home" class="screen hidden">
   <h1>PHONE<span>BOARD</span></h1>
   <p class="sub">Ton téléphone devient un skateboard. Ouvre le mode Écran sur ton PC, scanne le QR code avec ton téléphone, et envoie des tricks.</p>
   <div class="modes">
-    <div class="mode" id="goPC"><div class="ico">🖥️</div><b>Écran (PC)</b><small>Affiche le skate en 3D et le QR code</small></div>
-    <div class="mode" id="goPhone"><div class="ico">📱</div><b>Manette (téléphone)</b><small>Utilise le gyroscope pour rider</small></div>
-    <div class="mode soon"><div class="ico">🌆</div><b>Free Skate</b><small>Bientôt : monde 3D libre</small></div>
+    <div class="mode" id="goPC"><div class="ico">🖥️</div><b>Écran (PC)</b><small>Le skatepark 3D et le QR code</small></div>
+    <div class="mode" id="goPhone"><div class="ico">📱</div><b>Manette (téléphone)</b><small>Le gyroscope fait les tricks</small></div>
+    <div class="mode soon"><div class="ico">🌆</div><b>Free Skate</b><small>Bientôt : grand monde ouvert</small></div>
   </div>
 </div>
 
-<!-- ============ MODE PC ============ -->
 <div id="pc" class="screen hidden">
   <div id="scene"></div>
   <div id="hud">
@@ -106,7 +108,7 @@
     <div id="popup"><div id="popName"></div><div id="popPts"></div></div>
     <div id="manualLbl"></div>
     <div id="history"></div>
-    <div id="help">Clavier : ← → tourner · ↑ pousser · Espace ollie · 1-9 tricks · M manual</div>
+    <div id="help">Clavier : ← → tourner · ↑ pousser · Espace ollie · 1-9 tricks · M manual · R replacer</div>
   </div>
   <div id="connect" class="overlay">
     <div class="panel">
@@ -122,7 +124,6 @@
   </div>
 </div>
 
-<!-- ============ MODE TÉLÉPHONE ============ -->
 <div id="phone" class="screen hidden">
   <div id="pJoin">
     <h1>PHONE<span>BOARD</span></h1>
@@ -131,57 +132,75 @@
     <div class="status" id="pJoinStatus"></div>
     <div id="pWarn"></div>
     <ol class="howto">
-      <li>Verrouille la rotation de l'écran (mode portrait).</li>
-      <li>Tiens le téléphone à plat, écran vers le haut. Le haut du téléphone est le <b>nose</b>.</li>
-      <li>Fais tourner le téléphone dans tes mains au-dessus d'un lit ou d'un canapé pour faire tes tricks.</li>
+      <li>Verrouille la rotation de l'écran.</li>
+      <li>Écran vers le plafond, les caméras sont le <b>nose</b>.</li>
+      <li>Fais tes flips au-dessus d'un lit ou d'un canapé.</li>
     </ol>
   </div>
   <div id="pCtrl" class="hidden">
     <div class="status" id="pStatus"></div>
+    <div id="wiz" class="hidden">
+      <div id="wizTitle"></div>
+      <div id="wizText"></div>
+      <div id="wizMsg"></div>
+      <button id="wizSkip" class="ghost">Passer</button>
+    </div>
     <div id="pBoardWrap"><div id="pBoard"><div class="nose">▲ NOSE</div></div></div>
     <div id="pTrick">Prêt</div>
     <div id="pScore"></div>
     <div id="pDebug"></div>
-    <div class="prow"><button id="btnCal">🎯 Calibrer</button><button id="btnStance">Regular</button></div>
+    <div class="prow"><button id="btnCal">🎯 Recentrer</button><button id="btnWiz">🛹 Calibrer tricks</button></div>
     <label class="sl">Sensibilité<input type="range" id="sens" min="0.6" max="1.6" step="0.1" value="1"></label>
     <div id="pushZone">TAP = POUSSER</div>
   </div>
 </div>
 
 <script>
-/* =================== COMMUN =================== */
+/* ======================= COMMUN ======================= */
 const PREFIX = 'phoneboard-v1-';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const D2R = Math.PI / 180;
+const easeIO = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
 
-// flip = tours sur l'axe long (360°), spin = demi-tours à plat (180°), vert = tours bout-à-bout (360°)
+// flip : tours sur l'axe long (+ = kickflip) · spin : demi-tours à plat (+ = backside) · vert : tours bout à bout
 const TRICKS = {
-  'Ollie':           {pts:100, flip:0,  spin:0,  vert:0},
-  'Kickflip':        {pts:300, flip:1,  spin:0,  vert:0},
-  'Heelflip':        {pts:300, flip:-1, spin:0,  vert:0},
-  'Pop Shove-it':    {pts:200, flip:0,  spin:1,  vert:0},
-  'FS Pop Shove-it': {pts:200, flip:0,  spin:-1, vert:0},
-  '360 Shove-it':    {pts:450, flip:0,  spin:2,  vert:0},
-  'Varial Kickflip': {pts:500, flip:1,  spin:1,  vert:0},
-  'Varial Heelflip': {pts:500, flip:-1, spin:-1, vert:0},
-  '360 Flip':        {pts:800, flip:1,  spin:2,  vert:0},
-  'Laser Flip':      {pts:800, flip:-1, spin:-2, vert:0},
-  'Double Kickflip': {pts:700, flip:2,  spin:0,  vert:0},
-  'Double Heelflip': {pts:700, flip:-2, spin:0,  vert:0},
-  'Impossible':      {pts:600, flip:0,  spin:0,  vert:1}
+  'Ollie':               {pts:100, flip:0,  spin:0,  vert:0},
+  'Kickflip':            {pts:300, flip:1,  spin:0,  vert:0},
+  'Heelflip':            {pts:300, flip:-1, spin:0,  vert:0},
+  'Pop Shove-it':        {pts:200, flip:0,  spin:1,  vert:0},
+  'FS Pop Shove-it':     {pts:200, flip:0,  spin:-1, vert:0},
+  '360 Shove-it':        {pts:450, flip:0,  spin:2,  vert:0},
+  'FS 360 Shove-it':     {pts:450, flip:0,  spin:-2, vert:0},
+  'Varial Kickflip':     {pts:500, flip:1,  spin:1,  vert:0},
+  'Hardflip':            {pts:550, flip:1,  spin:-1, vert:0},
+  'Varial Heelflip':     {pts:500, flip:-1, spin:-1, vert:0},
+  'Inward Heelflip':     {pts:550, flip:-1, spin:1,  vert:0},
+  '360 Flip':            {pts:800, flip:1,  spin:2,  vert:0},
+  '360 Hardflip':        {pts:900, flip:1,  spin:-2, vert:0},
+  'Laser Flip':          {pts:800, flip:-1, spin:-2, vert:0},
+  '360 Inward Heelflip': {pts:900, flip:-1, spin:2,  vert:0},
+  'Double Kickflip':     {pts:700, flip:2,  spin:0,  vert:0},
+  'Double Heelflip':     {pts:700, flip:-2, spin:0,  vert:0},
+  'Impossible':          {pts:600, flip:0,  spin:0,  vert:1}
 };
 
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden')); $(id).classList.remove('hidden'); }
 function randCode(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<5;i++) s+=c[Math.random()*c.length|0]; return s; }
 
-/* =================== MODE PC =================== */
-let renderer, scene, camera, board, tilt, trickG, sun, ground, wheels=[], props=[];
-let hostPeer=null, phoneConn=null;
+/* ======================= MODE PC ======================= */
+const ARENA = 30;                 // demi-taille du skatepark
+const JUMP = 6.4, GRAV = 17, STEP = 0.18, R_COL = 0.45, R_GND = 0.25;
+let renderer, scene, camera, board, tilt, trickG, wheels = [];
+const OBJ = [];
+let hostPeer = null, phoneConn = null;
 const keys = {};
-const S = {x:0,z:0,h:0,speed:5,pitch:0,roll:0,tp:0,tr:0,trick:null,manual:null,manualStart:0,score:0,combo:0,lastTrickT:-99};
+const START_POS = {x:0, z:12, h:0};
+const S = {x:START_POS.x, z:START_POS.z, h:START_POS.h, y:0, vy:0, air:false, groundVel:0, slope:0,
+           speed:4, pitch:0, roll:0, tp:0, tr:0, manual:null, manualStart:0, score:0, combo:0, lastTrickT:-99, bonkT:0};
+let T = {active:false};
 const KEYMAP = {Space:'Ollie',Digit1:'Kickflip',Digit2:'Heelflip',Digit3:'Pop Shove-it',Digit4:'360 Shove-it',
-  Digit5:'Varial Kickflip',Digit6:'360 Flip',Digit7:'Double Kickflip',Digit8:'Impossible',Digit9:'Laser Flip'};
+  Digit5:'Varial Kickflip',Digit6:'360 Flip',Digit7:'Hardflip',Digit8:'Impossible',Digit9:'Laser Flip'};
 
 function startPC(){
   show('pc');
@@ -189,7 +208,7 @@ function startPC(){
   setupHost();
   const local = ['localhost','127.0.0.1'].includes(location.hostname);
   if(location.protocol!=='https:' && !local)
-    $('warn').textContent = "⚠️ Cette page doit être hébergée en HTTPS (Netlify, GitHub Pages…) pour que le téléphone puisse l'ouvrir et lire son gyroscope.";
+    $('warn').textContent = "⚠️ Cette page doit être hébergée en HTTPS pour que le téléphone puisse lire son gyroscope.";
   addEventListener('keydown', onKey);
   addEventListener('keyup', e => keys[e.code]=false);
   $('btnDemo').onclick = () => $('connect').classList.add('hidden');
@@ -226,30 +245,61 @@ function setupHost(){
   });
 }
 
+function toPhone(o){ if(phoneConn && phoneConn.open) phoneConn.send(o); }
+
 function onPhoneData(d){
   if(!d || typeof d!=='object') return;
-  if(d.t==='o'){ S.tp=d.p; S.tr=d.r; }
-  else if(d.t==='trick') doTrick(d.n);
-  else if(d.t==='push') push();
-  else if(d.t==='manual') setManual(d.k||null);
+  switch(d.t){
+    case 'o': S.tp=d.p; S.tr=d.r; break;
+    case 'pop': phonePop(); break;
+    case 'rot': if(T.active && T.mode==='live'){ T.f=d.f; T.s=d.s; T.v=d.v; } break;
+    case 'trick': phoneResult(d.n); break;
+    case 'push': push(); break;
+    case 'manual': setManual(d.k||null); break;
+  }
 }
 
 function onKey(e){
   keys[e.code]=true;
   if(e.repeat) return;
-  if(KEYMAP[e.code]){ doTrick(KEYMAP[e.code]); e.preventDefault(); }
+  if(KEYMAP[e.code]){ keyTrick(KEYMAP[e.code]); e.preventDefault(); }
   if(e.code==='ArrowUp'){ push(); e.preventDefault(); }
   if(e.code==='KeyM'){ const k=S.manual?null:'Manual'; setManual(k); S.tp = k?0.4:0; }
+  if(e.code==='KeyR'){ Object.assign(S, {x:START_POS.x, z:START_POS.z, h:START_POS.h, y:0, vy:0, air:false, speed:0}); T={active:false}; }
 }
 
-function push(){ S.speed = Math.min(14, S.speed + 3); }
+function push(){ if(!S.air) S.speed = Math.min(13, S.speed + 2.6); }
 
-function doTrick(name){
-  const def = TRICKS[name];
-  if(!def || S.trick) return;
-  const ollie = name==='Ollie';
-  S.trick = {name, t:0, dur: ollie?0.55:0.8, h: ollie?0.9:1.3};
-  award(name, def.pts);
+/* ---------- Tricks ---------- */
+function newT(mode, name){ return {active:true, mode, name:name||null, f:0,s:0,v:0, tf:0,ts:0,tv:0, t:0, fail:false, landed:false, landT:0}; }
+function setTarget(name){ const d=TRICKS[name]; T.tf=d.flip*360; T.ts=d.spin*180; T.tv=d.vert*360; }
+function jump(){ S.air=true; S.vy=JUMP; }
+
+function phonePop(){
+  if(S.air || T.active) return;
+  jump(); T = newT('live');
+}
+function phoneResult(name){
+  const valid = name && TRICKS[name];
+  if(!T.active){
+    if(valid && !S.air){ jump(); T = newT('script', name); setTarget(name); }
+    return;
+  }
+  if(T.mode!=='live') return;
+  if(valid){ T.name=name; setTarget(name); }
+  else { T.fail=true; T.tf=Math.round(T.f/360)*360; T.ts=Math.round(T.s/180)*180; T.tv=Math.round(T.v/360)*360; }
+  T.mode='settle';
+  if(T.landed) finishTrick();
+}
+function keyTrick(name){
+  if(S.air || T.active) return;
+  jump(); T = newT('script', name); setTarget(name);
+}
+function finishTrick(){
+  const t = T; T = {active:false};
+  trickG.rotation.set(0,0,0);
+  if(t.fail || !t.name) failTrick();
+  else award(t.name, TRICKS[t.name].pts);
 }
 
 function setManual(k){
@@ -261,6 +311,19 @@ function setManual(k){
   if(S.manual!==k){ S.manual=k; S.manualStart=now; }
 }
 
+function showPopup(label, sub, fail){
+  const p = $('popup');
+  $('popName').textContent = label; $('popPts').textContent = sub;
+  p.classList.toggle('fail', !!fail);
+  p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+}
+function addHistory(label, txt, fail){
+  const h = document.createElement('div');
+  if(fail) h.className='f';
+  h.innerHTML = `${label}<b>${txt}</b>`;
+  $('history').prepend(h);
+  while($('history').children.length > 6) $('history').lastChild.remove();
+}
 function award(label, base){
   const t = performance.now()/1000;
   S.combo = (t - S.lastTrickT < 3) ? S.combo + 1 : 1;
@@ -268,19 +331,51 @@ function award(label, base){
   const pts = base * S.combo;
   S.score += pts;
   $('score').textContent = S.score.toLocaleString('fr-FR');
-  const p = $('popup');
-  $('popName').textContent = label;
-  $('popPts').textContent = '+' + pts + (S.combo>1 ? `   ×${S.combo}` : '');
-  p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
-  const h = document.createElement('div');
-  h.innerHTML = `${label}<b>+${pts}</b>`;
-  $('history').prepend(h);
-  while($('history').children.length > 6) $('history').lastChild.remove();
-  if(phoneConn && phoneConn.open) phoneConn.send({t:'ack', n:label, pts, total:S.score, combo:S.combo});
+  showPopup(label, '+' + pts + (S.combo>1 ? `   ×${S.combo}` : ''));
+  addHistory(label, '+' + pts);
+  toPhone({t:'ack', n:label, pts, total:S.score, combo:S.combo});
+}
+function failTrick(){
+  S.combo = 0; S.lastTrickT = -99; S.speed *= 0.4;
+  showPopup('RATÉ', 'combo perdu', true);
+  addHistory('Raté', '✗', true);
+  toPhone({t:'ack', fail:true, total:S.score});
 }
 
-/* ---------- Scène 3D ---------- */
+/* ---------- Monde ---------- */
 function canvasTex(w, h, draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'), w, h); return new THREE.CanvasTexture(c); }
+
+function addBox(x, z, w, d, h, mat){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, h/2, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  OBJ.push({type:'box', x, z, w, d, h});
+}
+const RDIR = {px:[1,0,0], nx:[-1,0,Math.PI], pz:[0,1,-Math.PI/2], nz:[0,-1,Math.PI/2]};
+function addRamp(x, z, L, W, h, dir, mat){
+  const [ux, uz, rot] = RDIR[dir];
+  const sh = new THREE.Shape();
+  sh.moveTo(-L/2, 0); sh.lineTo(L/2, 0); sh.lineTo(L/2, h); sh.lineTo(-L/2, 0);
+  const geo = new THREE.ExtrudeGeometry(sh, {depth:W, bevelEnabled:false});
+  geo.translate(0, 0, -W/2);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, 0, z); m.rotation.y = rot; m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  OBJ.push({type:'ramp', x, z, w: ux ? L : W, d: ux ? W : L, h, ux, uz, L});
+}
+function contains(o, px, pz, r){ return Math.abs(px-o.x) <= o.w/2 + r && Math.abs(pz-o.z) <= o.d/2 + r; }
+function heightAt(o, px, pz){
+  if(o.type==='box') return o.h;
+  const t = clamp(((px-o.x)*o.ux + (pz-o.z)*o.uz)/o.L + 0.5, 0, 1);
+  return o.h * t;
+}
+function groundAt(px, pz){
+  let g = 0;
+  for(const o of OBJ) if(contains(o, px, pz, R_GND)) g = Math.max(g, heightAt(o, px, pz));
+  return g;
+}
+function blocked(px, pz){
+  for(const o of OBJ) if(contains(o, px, pz, R_COL) && heightAt(o, px, pz) > S.y + STEP) return true;
+  return false;
+}
 
 function initScene(){
   renderer = new THREE.WebGLRenderer({antialias:true});
@@ -290,57 +385,82 @@ function initScene(){
   $('scene').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8fc1ea);
-  scene.fog = new THREE.Fog(0x8fc1ea, 35, 130);
-  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
-  camera.position.set(0, 2, 5);
+  scene.background = new THREE.Color(0x9cc8ef);
+  camera = new THREE.PerspectiveCamera(58, 1, 0.1, 200);
+  camera.position.set(0, 2, 17);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 0.75));
-  sun = new THREE.DirectionalLight(0xfff3e0, 0.95);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, {left:-8, right:8, top:8, bottom:-8, near:1, far:60});
-  scene.add(sun); scene.add(sun.target);
+  const sun = new THREE.DirectionalLight(0xfff3e0, 0.9);
+  sun.position.set(18, 32, 12); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left:-36, right:36, top:36, bottom:-36, near:1, far:90});
+  scene.add(sun);
 
-  const gTex = canvasTex(256, 256, (g) => {
-    g.fillStyle='#a3a29c'; g.fillRect(0,0,256,256);
+  const size = ARENA*2 + 2;
+  const gTex = canvasTex(256, 256, g => {
+    g.fillStyle='#a6a59f'; g.fillRect(0,0,256,256);
     for(let i=0;i<5000;i++){ const v=120+Math.random()*70|0; g.fillStyle=`rgba(${v},${v},${v-6},.35)`; g.fillRect(Math.random()*256, Math.random()*256, 2, 2); }
-    g.strokeStyle='rgba(55,55,55,.6)'; g.lineWidth=3; g.strokeRect(0,0,256,256);
+    g.strokeStyle='rgba(55,55,55,.55)'; g.lineWidth=3; g.strokeRect(0,0,256,256);
   });
-  gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(50, 50); gTex.anisotropy = 8;
-  ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({map:gTex}));
-  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
-  scene.add(ground);
+  gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(size/4, size/4); gTex.anisotropy = 8;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({map:gTex}));
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+  const wTex = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle='#e9e4da'; g.fillRect(0,0,w,h);
+    const cols=['#ff5a1f','#2de2c8','#ffcf3c','#7b5cff','#ff3b8d'];
+    for(let i=0;i<14;i++){ g.fillStyle=cols[i%cols.length]; g.globalAlpha=.85;
+      g.beginPath(); g.ellipse(Math.random()*w, 40+Math.random()*60, 20+Math.random()*50, 10+Math.random()*30, Math.random()*3, 0, 7); g.fill(); }
+    g.globalAlpha=1; g.fillStyle='#1b1b22'; g.font='bold 54px Impact, Arial Black'; g.fillText('PHONEBOARD', 120, 92);
+    g.fillStyle='rgba(0,0,0,.15)'; g.fillRect(0,h-14,w,14);
+  });
+  wTex.wrapS = THREE.RepeatWrapping; wTex.repeat.set(4, 1);
+  const wallMat = new THREE.MeshLambertMaterial({map:wTex});
+  const WH = 6;
+  addBox(0, -ARENA-0.5, size, 1, WH, wallMat);
+  addBox(0, ARENA+0.5, size, 1, WH, wallMat);
+  addBox(-ARENA-0.5, 0, 1, size, WH, wallMat);
+  addBox(ARENA+0.5, 0, 1, size, WH, wallMat);
+
+  const concrete = new THREE.MeshStandardMaterial({color:0xc9c4b8, roughness:.9});
+  const rampMat = new THREE.MeshStandardMaterial({color:0x6b8fb8, roughness:.7});
+  const ledgeMat = new THREE.MeshStandardMaterial({color:0x7b818a, roughness:.6});
+  const blockMat = new THREE.MeshStandardMaterial({color:0x2de2c8, roughness:.7});
+  const coneMat = new THREE.MeshStandardMaterial({color:0xff6b1a, roughness:.7});
+
+  // Funbox centrale + 2 rampes d'accès
+  addBox(0, 0, 8, 4, 0.6, concrete);
+  addRamp(-5.5, 0, 3, 4, 0.6, 'px', rampMat);
+  addRamp(5.5, 0, 3, 4, 0.6, 'nx', rampMat);
+  // Kickers
+  addRamp(0, -16, 3, 3, 0.8, 'nz', rampMat);
+  addRamp(-18, 18, 3, 3, 0.8, 'nx', rampMat);
+  // Ledges
+  addBox(-14, -10, 8, 0.8, 0.5, ledgeMat);
+  addBox(15, 10, 0.8, 8, 0.5, ledgeMat);
+  // Blocs et manual pads
+  addBox(16, -16, 2.5, 2.5, 1.0, blockMat);
+  addBox(-17, 4, 3, 3, 0.9, blockMat);
+  addBox(21, -2, 2, 7, 0.35, concrete);
+  addBox(-6, 21, 7, 2, 0.35, concrete);
+  // Plots
+  [[8,-8],[9.5,-9.5],[11,-11],[-9,9],[6,16]].forEach(([x,z]) => {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 12), coneMat);
+    c.position.set(x, 0.35, z); c.castShadow = true; scene.add(c);
+    OBJ.push({type:'box', x, z, w:0.4, d:0.4, h:0.7});
+  });
 
   board = buildBoard();
   scene.add(board);
-
-  const coneMat = new THREE.MeshLambertMaterial({color:0xff6b1a});
-  const ledgeMat = new THREE.MeshLambertMaterial({color:0x6f7680});
-  const boxMat = new THREE.MeshLambertMaterial({color:0x2de2c8});
-  for(let i=0;i<45;i++){
-    let m;
-    const r = Math.random();
-    if(r < 0.55) m = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 12), coneMat), m.userData.y = 0.35;
-    else if(r < 0.85) m = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 0.8), ledgeMat), m.userData.y = 0.25;
-    else m = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), boxMat), m.userData.y = 0.5;
-    m.castShadow = true; m.receiveShadow = true;
-    const a = Math.random()*Math.PI*2, d = 8 + Math.random()*60;
-    m.position.set(Math.cos(a)*d, m.userData.y, Math.sin(a)*d);
-    m.rotation.y = Math.random()*Math.PI;
-    scene.add(m); props.push(m);
-  }
 }
 
 function buildBoard(){
   const root = new THREE.Group();
   tilt = new THREE.Group(); trickG = new THREE.Group();
   root.add(tilt); tilt.add(trickG);
-
   const W = 0.42, L = 1.6, R = W/2;
   const shape = new THREE.Shape();
-  shape.moveTo(-W/2, -L/2 + R);
-  shape.lineTo(-W/2, L/2 - R);
+  shape.moveTo(-W/2, -L/2 + R); shape.lineTo(-W/2, L/2 - R);
   shape.absarc(0, L/2 - R, R, Math.PI, 0, true);
   shape.lineTo(W/2, -L/2 + R);
   shape.absarc(0, -L/2 + R, R, 0, Math.PI, true);
@@ -354,6 +474,7 @@ function buildBoard(){
   const gripTex = fitTex(canvasTex(128, 512, (g,w,h) => {
     g.fillStyle='#18181c'; g.fillRect(0,0,w,h);
     for(let i=0;i<6000;i++){ g.fillStyle=`rgba(255,255,255,${Math.random()*.08})`; g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5); }
+    g.fillStyle='#ff5a1f'; g.beginPath(); g.moveTo(w/2, h-30); g.lineTo(w/2-18, h-60); g.lineTo(w/2+18, h-60); g.fill();
   }));
   const gripGeo = new THREE.ShapeGeometry(shape, 24); gripGeo.rotateX(-Math.PI/2);
   const grip = new THREE.Mesh(gripGeo, new THREE.MeshStandardMaterial({map:gripTex, roughness:1}));
@@ -384,10 +505,8 @@ function buildBoard(){
       const w = new THREE.Group();
       const tg = new THREE.CylinderGeometry(0.06, 0.06, 0.06, 20); tg.rotateZ(Math.PI/2);
       const tire = new THREE.Mesh(tg, urethane); tire.castShadow = true;
-      const mark = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.1, 0.02), hub);
-      w.add(tire); w.add(mark);
-      w.position.set(x, -0.1, z);
-      trickG.add(w); wheels.push(w);
+      w.add(tire); w.add(new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.1, 0.02), hub));
+      w.position.set(x, -0.1, z); trickG.add(w); wheels.push(w);
     });
   });
   return root;
@@ -401,66 +520,94 @@ function resize(){
 let lastFrame = performance.now();
 function loop(now){
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - lastFrame)/1000); lastFrame = now;
-  update(dt);
+  const dt = Math.min(0.033, (now - lastFrame)/1000); lastFrame = now;
+  update(dt, now/1000);
   renderer.render(scene, camera);
 }
 
-const easeIO = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+function update(dt, now){
+  // orientation du téléphone (lissage court = réactif)
+  if(!T.active){ const k = Math.min(1, dt*20); S.pitch += (S.tp - S.pitch)*k; S.roll += (S.tr - S.roll)*k; }
 
-function update(dt){
-  const now = performance.now()/1000;
-
-  if(!S.trick){ const k = Math.min(1, dt*12); S.pitch += (S.tp - S.pitch)*k; S.roll += (S.tr - S.roll)*k; }
-
+  // direction
   let steer = clamp(S.roll, -0.6, 0.6);
-  if(keys.ArrowLeft) steer -= 0.4;
-  if(keys.ArrowRight) steer += 0.4;
-  S.speed = Math.max(0, S.speed - (0.25 + S.speed*0.04)*dt);
-  if(!S.trick) S.h -= steer * 1.8 * dt * Math.min(1, S.speed/2.5);
-  S.x -= Math.sin(S.h)*S.speed*dt;
-  S.z -= Math.cos(S.h)*S.speed*dt;
+  if(keys.ArrowLeft) steer -= 0.45;
+  if(keys.ArrowRight) steer += 0.45;
+  if(!S.air) S.speed = Math.max(0, S.speed - (0.2 + S.speed*0.035)*dt);
+  if(!S.air) S.h -= steer * 2.0 * dt * Math.max(0.35, Math.min(1, S.speed/2.5));
 
-  board.position.set(S.x, 0.16, S.z);
-  board.rotation.y = S.h;
-  const pc = clamp(S.pitch, -0.45, 0.45), rc = clamp(S.roll, -0.3, 0.3);
-  tilt.rotation.set(pc, 0, -rc*0.6);
-  tilt.position.y = 0.8*Math.sin(Math.abs(pc));
+  // déplacement + collisions (glisse le long des obstacles)
+  let vx = -Math.sin(S.h)*S.speed, vz = -Math.cos(S.h)*S.speed;
+  let nx = S.x + vx*dt, nz = S.z + vz*dt, hit = false;
+  if(blocked(nx, S.z)){ nx = S.x; vx = 0; hit = true; }
+  if(blocked(nx, nz)){ nz = S.z; vz = 0; hit = true; }
+  if(hit){
+    const sp = Math.hypot(vx, vz);
+    if(sp > 0.3){ S.h = Math.atan2(-vx, -vz); S.speed = sp*0.75; } else S.speed = 0;
+    if(now - S.bonkT > 0.4){ S.bonkT = now; if(phoneConn && navigator) toPhone({t:'bonk'}); }
+  }
+  S.x = nx; S.z = nz;
 
-  if(S.trick){
-    const tr = S.trick, d = TRICKS[tr.name];
-    tr.t += dt/tr.dur;
-    const k = Math.min(1, tr.t);
-    const e = easeIO(clamp((k - 0.08)/0.8, 0, 1));
-    trickG.position.y = 4*tr.h*k*(1 - k);
-    const popTilt = 0.3*Math.sin(2*Math.PI*k)*(1 - k);
-    trickG.rotation.set(d.vert*2*Math.PI*e + popTilt, d.spin*Math.PI*e, d.flip*2*Math.PI*e, 'YXZ');
-    if(k >= 1){ trickG.rotation.set(0,0,0); trickG.position.y = 0; S.trick = null; }
+  // vertical : sol, rampes, chute, saut
+  const g = groundAt(S.x, S.z);
+  if(!S.air){
+    if(g < S.y - 0.22){ S.air = true; S.vy = Math.max(0, S.groundVel); }
+    else { S.groundVel = clamp((g - S.y)/dt, 0, 5); S.y = g; }
+  }
+  if(S.air){
+    const hang = (T.active && T.mode==='live') ? 0.55 : 1;
+    S.vy -= GRAV*hang*dt;
+    S.y += S.vy*dt;
+    if(S.y <= g && S.vy <= 0){
+      S.y = g; S.air = false; S.vy = 0;
+      if(T.active){
+        if(T.mode==='live'){ T.landed = true; T.landT = now; }
+        else finishTrick();
+      }
+    }
   }
 
+  // animation du trick
+  if(T.active){
+    if(T.mode==='script'){
+      T.t += dt/0.5;
+      const e = easeIO(Math.min(1, T.t));
+      T.f = T.tf*e; T.s = T.ts*e; T.v = T.tv*e;
+      if(T.t >= 1) T.mode = 'done';
+    } else if(T.mode==='settle'){
+      const k = Math.min(1, dt*22);
+      T.f += (T.tf-T.f)*k; T.s += (T.ts-T.s)*k; T.v += (T.tv-T.v)*k;
+      if(Math.abs(T.tf-T.f)+Math.abs(T.ts-T.s)+Math.abs(T.tv-T.v) < 3) T.mode = 'done';
+    }
+    if(T.mode==='live' && T.landed && now - T.landT > 0.5){ T.fail = true; finishTrick(); }
+  }
+  if(T.active){
+    const popTilt = (T.name==='Ollie' && T.mode!=='live') ? 0.35*Math.sin(2*Math.PI*Math.min(1,T.t))*(1-Math.min(1,T.t)) : 0;
+    trickG.rotation.set(T.v*D2R + popTilt, T.s*D2R, T.f*D2R, 'YXZ');
+  }
+
+  // pose du skate
+  const fx = -Math.sin(S.h), fz = -Math.cos(S.h);
+  const slopeT = S.air ? 0 : Math.atan2(groundAt(S.x+fx*0.7, S.z+fz*0.7) - groundAt(S.x-fx*0.7, S.z-fz*0.7), 1.4);
+  S.slope += (slopeT - S.slope)*Math.min(1, dt*12);
+  board.position.set(S.x, S.y + 0.16, S.z);
+  board.rotation.y = S.h;
+  const pc = S.air ? 0 : clamp(S.pitch, -0.45, 0.45);
+  const rc = clamp(S.roll, -0.3, 0.3);
+  tilt.rotation.set(pc + S.slope, 0, -rc*0.5);
+  tilt.position.y = 0.8*Math.sin(Math.abs(pc));
   wheels.forEach(w => w.rotation.x -= S.speed*dt/0.06);
 
-  ground.position.set(Math.round(S.x/8)*8, 0, Math.round(S.z/8)*8);
-  sun.position.set(S.x + 10, 20, S.z + 8);
-  sun.target.position.set(S.x, 0, S.z);
+  // caméra de poursuite (reste dans l'enceinte)
+  const camX = clamp(S.x - fx*4.4, -ARENA+0.8, ARENA-0.8);
+  const camZ = clamp(S.z - fz*4.4, -ARENA+0.8, ARENA-0.8);
+  const kc = Math.min(1, dt*5);
+  camera.position.x += (camX - camera.position.x)*kc;
+  camera.position.y += (S.y*0.7 + 2.0 - camera.position.y)*kc;
+  camera.position.z += (camZ - camera.position.z)*kc;
+  camera.lookAt(S.x + fx*1.5, S.y + 0.5, S.z + fz*1.5);
 
-  const fx = -Math.sin(S.h), fz = -Math.cos(S.h);
-  props.forEach(p => {
-    const dx = p.position.x - S.x, dz = p.position.z - S.z;
-    if(dx*dx + dz*dz > 70*70){
-      const ahead = 40 + Math.random()*28, side = (Math.random() - .5)*60;
-      p.position.set(S.x + fx*ahead - fz*side, p.userData.y, S.z + fz*ahead + fx*side);
-    }
-  });
-
-  const jumpY = trickG.position.y + tilt.position.y;
-  const tx = S.x - fx*4.2, tz = S.z - fz*4.2;
-  const kc = Math.min(1, dt*4);
-  camera.position.x += (tx - camera.position.x)*kc;
-  camera.position.y += (1.9 + jumpY*0.3 - camera.position.y)*kc;
-  camera.position.z += (tz - camera.position.z)*kc;
-  camera.lookAt(S.x + fx*1.5, 0.5 + jumpY*0.5, S.z + fz*1.5);
-
+  // HUD
   const left = 3 - (now - S.lastTrickT);
   $('comboLbl').textContent = (left > 0 && S.combo > 1) ? `COMBO ×${S.combo}` : '';
   $('comboBar').style.width = left > 0 ? (left/3*160) + 'px' : '0';
@@ -468,35 +615,41 @@ function update(dt){
   $('manualLbl').textContent = S.manual ? `${S.manual.toUpperCase()}  ${(now - S.manualStart).toFixed(1)}s` : '';
 }
 
-/* =================== MODE TÉLÉPHONE =================== */
-let peer=null, conn=null, stance=1, sens=1;
+/* ======================= MODE TÉLÉPHONE ======================= */
+// Correspondance axes du gyroscope -> axes du skate (index 0=alpha, 1=beta, 2=gamma)
+let MAP = {f:1, fs:1, s:2, ss:1, v:0, vs:1}, calibrated = false;
+try{ const m = JSON.parse(localStorage.getItem('pb-map')); if(m && m.f!==undefined){ MAP = m; calibrated = true; } }catch(_){}
+let peer=null, conn=null, sens=1;
 const calib = {b:0, g:0}, ori = {b:0, g:0, ok:false};
-const det = {active:false, a:0, b:0, g:0, start:0, quiet:0};
-let lastMotion=0, lastTrickT=0, pendingOllie=0, manualCand=null, manualSince=0, manualSent=null, hasGyro=false;
+const det = {active:false, r:[0,0,0], start:0, quiet:0, lastSend:0};
+let lastMotion=0, lastEnd=0, pendingOllie=0, manualCand=null, manualSince=0, manualSent=null, hasGyro=false;
+let wiz = 0, wizTmp = {};
 
 function startPhone(code){
   show('phone');
   document.body.classList.add('phoneMode');
   $('joinCode').value = code || '';
-  if(!window.isSecureContext) $('pWarn').textContent = "⚠️ Page non sécurisée (HTTP) : le navigateur bloquera le gyroscope. Ouvre la version HTTPS.";
+  if(!window.isSecureContext) $('pWarn').textContent = "⚠️ Page non sécurisée (HTTP) : le gyroscope sera bloqué. Ouvre la version HTTPS.";
   $('btnStart').onclick = async () => {
     const c = $('joinCode').value.trim().toUpperCase();
     if(c.length < 5){ setPStatus('Entre le code affiché sur le PC'); return; }
     if(!(await enableSensors())) return;
     connectTo(c);
   };
-  $('btnCal').onclick = calibrate;
-  $('btnStance').onclick = () => { stance *= -1; $('btnStance').textContent = stance > 0 ? 'Regular' : 'Goofy'; };
+  $('btnCal').onclick = recenter;
+  $('btnWiz').onclick = startWizard;
+  $('wizSkip').onclick = () => { wiz = 0; $('wiz').classList.add('hidden'); };
   $('sens').oninput = e => sens = parseFloat(e.target.value);
   $('pushZone').addEventListener('pointerdown', e => {
     e.preventDefault(); send({t:'push'});
     const z = $('pushZone'); z.classList.add('hit'); setTimeout(() => z.classList.remove('hit'), 120);
   });
-  setInterval(phoneTick, 33);
+  setInterval(phoneTick, 16);
 }
 
 function setPStatus(t){ $('pJoinStatus').textContent = t; $('pStatus').textContent = t; }
 function send(o){ if(conn && conn.open) conn.send(o); }
+function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(_){} }
 
 async function enableSensors(){
   try{
@@ -506,7 +659,7 @@ async function enableSensors(){
     if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
       await DeviceOrientationEvent.requestPermission();
     }
-  }catch(e){ setPStatus("Accès aux capteurs refusé. Autorise « Mouvement et orientation » dans les réglages du navigateur."); return false; }
+  }catch(e){ setPStatus("Accès aux capteurs refusé. Autorise « Mouvement et orientation » dans les réglages."); return false; }
   addEventListener('devicemotion', onMotion);
   addEventListener('deviceorientation', onOrient);
   try{ await navigator.wakeLock.request('screen'); }catch(_){}
@@ -523,25 +676,31 @@ function connectTo(code){
     conn.on('open', () => {
       setPStatus('✓ Connecté · code ' + code);
       $('pJoin').classList.add('hidden'); $('pCtrl').classList.remove('hidden');
-      setTimeout(calibrate, 400);
+      setTimeout(recenter, 300);
+      if(!calibrated) startWizard();
     });
     conn.on('data', d => {
-      if(d && d.t === 'ack') $('pScore').textContent = `+${d.pts}${d.combo > 1 ? ' ×' + d.combo : ''} · total ${d.total.toLocaleString('fr-FR')}`;
+      if(!d) return;
+      if(d.t==='ack'){
+        $('pScore').textContent = d.fail ? `Raté · total ${d.total.toLocaleString('fr-FR')}`
+          : `+${d.pts}${d.combo > 1 ? ' ×' + d.combo : ''} · total ${d.total.toLocaleString('fr-FR')}`;
+        if(d.fail){ showTrick('RATÉ', true); buzz(200); }
+      }
+      if(d.t==='bonk') buzz(60);
     });
     conn.on('close', () => { setPStatus('Déconnecté du PC'); $('pCtrl').classList.add('hidden'); $('pJoin').classList.remove('hidden'); });
   });
   peer.on('error', e => setPStatus(e.type === 'peer-unavailable' ? 'Code introuvable. Vérifie le code affiché sur le PC.' : 'Erreur réseau : ' + e.type));
 }
 
-function calibrate(){
-  calib.b = ori.b; calib.g = ori.g;
-  $('pTrick').textContent = 'Calibré ✓';
-}
+function recenter(){ calib.b = ori.b; calib.g = ori.g; showTrick('Recentré ✓'); }
 
 function onOrient(e){
   if(e.beta == null) return;
   ori.b = e.beta; ori.g = e.gamma; ori.ok = true;
 }
+
+function norm(){ return {f: det.r[MAP.f]*MAP.fs, s: det.r[MAP.s]*MAP.ss, v: det.r[MAP.v]*MAP.vs}; }
 
 function onMotion(e){
   const r = e.rotationRate; if(!r) return;
@@ -549,56 +708,98 @@ function onMotion(e){
   const now = performance.now();
   const dt = lastMotion ? Math.min(0.05, (now - lastMotion)/1000) : 0.016;
   lastMotion = now;
-  const ra = r.alpha || 0, rb = r.beta || 0, rg = r.gamma || 0;
-  const mag = Math.hypot(ra, rb, rg);
+  const rr = [r.alpha || 0, r.beta || 0, r.gamma || 0];
+  const mag = Math.hypot(rr[0], rr[1], rr[2]);
   const az = (e.acceleration && e.acceleration.z) || 0;
-  const START = 260/sens, STOP = 90/sens, OLLIE = 10/sens;
+  const START = 170/sens, STOP = 60/sens, OLLIE = 9/sens;
 
   if(!det.active){
-    if(mag > START && now - lastTrickT > 350){
-      Object.assign(det, {active:true, a:ra*dt, b:rb*dt, g:rg*dt, start:now, quiet:0});
+    if(mag > START && now - lastEnd > 250){
+      det.active = true; det.r = rr.map(x => x*dt); det.start = now; det.quiet = 0; det.lastSend = 0;
+      if(!wiz && !pendingOllie) send({t:'pop'});
       pendingOllie = 0;
       return;
     }
-    if(az > OLLIE && !pendingOllie && now - lastTrickT > 700) pendingOllie = now;
-    if(pendingOllie && now - pendingOllie > 200){ pendingOllie = 0; emitTrick('Ollie'); }
+    if(!wiz && az > OLLIE && !pendingOllie && now - lastEnd > 600){ pendingOllie = now; send({t:'pop'}); }
+    if(pendingOllie && now - pendingOllie > 230){ pendingOllie = 0; lastEnd = now; emitTrick('Ollie'); }
   } else {
-    det.a += ra*dt; det.b += rb*dt; det.g += rg*dt;
-    if(mag < STOP){ if(!det.quiet) det.quiet = now; if(now - det.quiet > 130) finishDet(now); }
+    for(let i=0;i<3;i++) det.r[i] += rr[i]*dt;
+    if(!wiz && now - det.lastSend > 16){
+      det.lastSend = now;
+      const n = norm();
+      send({t:'rot', f:Math.round(n.f), s:Math.round(n.s), v:Math.round(n.v)});
+    }
+    if(mag < STOP){ if(!det.quiet) det.quiet = now; if(now - det.quiet > 70) finishDet(now); }
     else det.quiet = 0;
-    if(det.active && now - det.start > 1600) finishDet(now);
+    if(det.active && now - det.start > 1400) finishDet(now);
   }
 }
 
 function finishDet(now){
-  det.active = false; lastTrickT = now;
-  $('pDebug').textContent = `flip ${Math.round(det.g)}° · spin ${Math.round(det.a)}° · vert ${Math.round(det.b)}°`;
-  const name = classify(det.a, det.b, det.g);
-  if(name) emitTrick(name);
+  det.active = false; lastEnd = now;
+  if(wiz){ wizardStep(); return; }
+  const n = norm();
+  $('pDebug').textContent = `flip ${Math.round(n.f)}° · spin ${Math.round(n.s)}° · vert ${Math.round(n.v)}°`;
+  emitTrick(classify(n.f, n.s, n.v));
 }
 
-function classify(a, b, g){
-  const A = Math.abs(a), B = Math.abs(b), G = Math.abs(g);
-  const flips = Math.floor((G + 80)/360);
-  const spins = Math.floor((A + 50)/180);
-  const vert = Math.floor((B + 80)/360);
-  const fdir = Math.sign(g)*stance, sdir = Math.sign(a)*stance;
-  if(vert >= 1 && B > G && B > A) return 'Impossible';
-  if(flips >= 1 && spins >= 2) return fdir > 0 ? '360 Flip' : 'Laser Flip';
-  if(flips >= 1 && spins === 1) return fdir > 0 ? 'Varial Kickflip' : 'Varial Heelflip';
-  if(flips >= 2) return fdir > 0 ? 'Double Kickflip' : 'Double Heelflip';
-  if(flips === 1) return fdir > 0 ? 'Kickflip' : 'Heelflip';
-  if(spins >= 2) return '360 Shove-it';
-  if(spins === 1) return sdir > 0 ? 'Pop Shove-it' : 'FS Pop Shove-it';
+function classify(f, s, v){
+  const af = Math.abs(f), as = Math.abs(s), av = Math.abs(v);
+  if(av >= 250 && av > af && av > as) return Math.abs(av - 360) < 120 ? 'Impossible' : null;
+  let nf = 0;
+  if(af >= 250){ nf = Math.round(af/360); if(Math.abs(af - nf*360) > 120) return null; }
+  else if(af >= 140) return null;                       // demi-flip = raté
+  let ns = 0;
+  if(as >= 110){ ns = Math.round(as/180); if(Math.abs(as - ns*180) > 80) return null; }
+  nf = Math.min(nf, 2); ns = Math.min(ns, 2);
+  if(nf === 0 && ns === 0) return 'Ollie';
+  const fv = nf*Math.sign(f), sv = ns*Math.sign(s);
+  for(const [name, d] of Object.entries(TRICKS)) if(d.vert===0 && d.flip===fv && d.spin===sv) return name;
+  for(const [name, d] of Object.entries(TRICKS)) if(d.vert===0 && d.flip===fv && d.spin===0) return name;
   return null;
 }
 
-function emitTrick(n){
-  lastTrickT = performance.now();
-  send({t:'trick', n});
+function showTrick(txt, fail){
   const el = $('pTrick');
-  el.textContent = n; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-  if(navigator.vibrate) navigator.vibrate(n === 'Ollie' ? 30 : [30, 40, 30]);
+  el.textContent = txt; el.classList.toggle('fail', !!fail);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function emitTrick(name){
+  send({t:'trick', n:name});
+  if(name){ showTrick(name); buzz(name === 'Ollie' ? 25 : [25, 30, 25]); }
+}
+
+/* ---------- Assistant de calibration ---------- */
+function startWizard(){
+  wiz = 1; wizTmp = {};
+  $('wiz').classList.remove('hidden');
+  $('wizTitle').textContent = 'Étape 1/2 : KICKFLIP';
+  $('wizText').textContent = "Écran vers le plafond, caméras = nose. Fais un kickflip : un tour complet du téléphone sur son axe long, dans le sens où TU fais tes kickflips.";
+  $('wizMsg').textContent = '';
+}
+function wizardStep(){
+  const a = det.r.map(Math.abs);
+  if(wiz === 1){
+    const i = a.indexOf(Math.max(...a));
+    if(a[i] < 250){ $('wizMsg').textContent = `Rotation trop faible (${Math.round(a[i])}°), refais un tour complet.`; return; }
+    wizTmp.f = i; wizTmp.fs = Math.sign(det.r[i]) || 1;
+    wiz = 2; buzz(40);
+    $('wizTitle').textContent = 'Étape 2/2 : POP SHOVE-IT';
+    $('wizText').textContent = "Fais tourner le téléphone d'un demi-tour à plat (écran toujours vers le plafond), dans le sens backside.";
+    $('wizMsg').textContent = `✓ Kickflip enregistré (${Math.round(a[i])}°)`;
+  } else if(wiz === 2){
+    const c = [0,1,2].filter(i => i !== wizTmp.f);
+    const i = a[c[0]] > a[c[1]] ? c[0] : c[1];
+    if(a[i] < 120){ $('wizMsg').textContent = `Rotation trop faible (${Math.round(a[i])}°), refais un demi-tour à plat.`; return; }
+    MAP = {f:wizTmp.f, fs:wizTmp.fs, s:i, ss:Math.sign(det.r[i]) || 1, v:c.find(j => j !== i), vs:1};
+    calibrated = true;
+    try{ localStorage.setItem('pb-map', JSON.stringify(MAP)); }catch(_){}
+    wiz = 0; buzz([40, 40, 80]);
+    $('wizTitle').textContent = '✓ TRICKS CALIBRÉS';
+    $('wizText').textContent = "C'est parti ! Tu peux refaire la calibration à tout moment.";
+    $('wizMsg').textContent = '';
+    setTimeout(() => { if(!wiz) $('wiz').classList.add('hidden'); }, 1800);
+  }
 }
 
 function phoneTick(){
@@ -606,15 +807,15 @@ function phoneTick(){
   const now = performance.now();
   const p = ori.b - calib.b, r = ori.g - calib.g;
   $('pBoard').style.transform = `rotateX(${clamp(-p, -60, 60)}deg) rotateY(${clamp(r, -60, 60)}deg)`;
-  if(det.active || now - lastTrickT < 350){ manualCand = null; return; }
+  if(det.active || now - lastEnd < 300 || wiz){ manualCand = null; return; }
   send({t:'o', p:p*D2R, r:r*D2R});
   const mk = p > 22 ? 'Manual' : p < -22 ? 'Nose Manual' : null;
   if(mk !== manualCand){ manualCand = mk; manualSince = now; }
-  const act = (mk && now - manualSince > 350) ? mk : null;
+  const act = (mk && now - manualSince > 300) ? mk : null;
   if(act !== manualSent){ manualSent = act; send({t:'manual', k:act}); }
 }
 
-/* =================== ROUTEUR =================== */
+/* ======================= ROUTEUR ======================= */
 $('goPC').onclick = startPC;
 $('goPhone').onclick = () => startPhone('');
 if(matchMedia('(pointer:coarse)').matches) $('goPhone').classList.add('reco');
