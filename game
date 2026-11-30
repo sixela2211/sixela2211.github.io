@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PhoneBoard — ton téléphone est un skate</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{--bg:#0d0d12;--fg:#f4f1ea;--acc:#ff5a1f;--acc2:#2de2c8;--mut:#8a8a99;--card:#17171f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  body.phoneMode{touch-action:none;user-select:none;-webkit-user-select:none}
+  .hidden{display:none!important}
+  .screen{position:fixed;inset:0}
+  h1{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(40px,8vw,84px);letter-spacing:2px;line-height:.9}
+  h1 span{color:var(--acc)}
+  button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:12px 18px;background:#2a2a36;color:var(--fg);font-weight:700}
+  button.primary{background:var(--acc);color:#fff;font-size:18px;padding:16px 22px}
+  button.ghost{background:transparent;border:2px solid #3a3a48}
+  /* HOME */
+  #home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;
+    background:radial-gradient(circle at 30% 20%,#2a1408 0,transparent 50%),radial-gradient(circle at 80% 80%,#062a26 0,transparent 50%),var(--bg)}
+  #home p.sub{color:var(--mut);max-width:520px}
+  .modes{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+  .mode{width:230px;padding:26px 20px;border-radius:20px;background:var(--card);border:2px solid #262632;text-align:center;transition:.15s}
+  .mode:hover{border-color:var(--acc);transform:translateY(-3px)}
+  .mode .ico{font-size:52px}.mode b{display:block;font-size:20px;margin:8px 0 4px}.mode small{color:var(--mut)}
+  .mode.reco{border-color:var(--acc2)}
+  .mode.soon{opacity:.45;pointer-events:none}
+  /* PC */
+  #scene{position:absolute;inset:0}
+  #hud{position:absolute;inset:0;pointer-events:none}
+  #hudTL{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+  .badge{background:rgba(10,10,16,.72);backdrop-filter:blur(6px);padding:8px 14px;border-radius:999px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .badge button{padding:4px 10px;font-size:12px;border-radius:999px}
+  #dot{width:10px;height:10px;border-radius:50%;background:#e0a100}
+  #dot.on{background:#21d07a}
+  #hudTR{position:absolute;top:16px;right:20px;text-align:right;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  #score{font-family:Impact,"Arial Black",sans-serif;font-size:56px;line-height:1}
+  #comboLbl{font-weight:900;color:var(--acc);font-size:22px;min-height:28px}
+  #comboBar{height:5px;background:var(--acc);border-radius:3px;margin-left:auto;width:0}
+  #speedLbl{color:#fff;opacity:.85;font-size:14px;margin-top:4px}
+  #popup{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+  #popup.show{animation:pop 1.6s ease-out forwards}
+  #popName{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(48px,7vw,96px);color:#fff;-webkit-text-stroke:2px #000;letter-spacing:2px}
+  #popPts{font-size:30px;font-weight:900;color:var(--acc2)}
+  @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+  #manualLbl{position:absolute;left:50%;top:48%;transform:translateX(-50%);font-weight:900;font-size:26px;color:var(--acc2);text-shadow:0 2px 10px #000}
+  #history{position:absolute;left:16px;bottom:44px;display:flex;flex-direction:column-reverse;gap:4px;font-size:15px}
+  #history div{background:rgba(10,10,16,.6);padding:4px 12px;border-radius:8px}
+  #history div b{color:var(--acc2);margin-left:8px}
+  #help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;opacity:.75;background:rgba(0,0,0,.4);padding:4px 12px;border-radius:999px;white-space:nowrap}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,8,12,.82);backdrop-filter:blur(8px)}
+  .panel{background:var(--card);border-radius:24px;padding:30px 36px;text-align:center;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:14px;border:2px solid #262632}
+  .panel p{color:var(--mut);font-size:15px}
+  #qr{background:#fff;padding:14px;border-radius:16px;min-width:268px;min-height:268px;display:flex;align-items:center;justify-content:center;color:#333}
+  .bigcode{font-family:Impact,"Arial Black",sans-serif;font-size:46px;letter-spacing:10px;color:var(--acc)}
+  #warn,#pWarn{color:#ffb347;font-size:13px;max-width:380px}
+  #url{font-size:11px;color:var(--mut);word-break:break-all}
+  /* PHONE */
+  #phone{display:flex;flex-direction:column;padding:20px;padding-top:max(20px,env(safe-area-inset-top));overflow:auto}
+  #pJoin{display:flex;flex-direction:column;gap:16px;align-items:stretch;text-align:center;margin:auto 0}
+  #pJoin h1{font-size:54px}
+  #joinCode{font-family:Impact,"Arial Black",sans-serif;font-size:40px;text-align:center;letter-spacing:10px;text-transform:uppercase;padding:12px;border-radius:14px;border:2px solid #333;background:#111;color:var(--acc)}
+  .status{color:var(--acc2);font-weight:700;min-height:22px}
+  .howto{text-align:left;color:var(--mut);font-size:14px;padding-left:18px;line-height:1.5}
+  #pCtrl{display:flex;flex-direction:column;gap:14px;height:100%}
+  #pBoardWrap{perspective:500px;display:flex;justify-content:center;padding:10px 0}
+  #pBoard{width:90px;height:230px;border-radius:45px;background:linear-gradient(#ff5a1f,#ff9a3c);box-shadow:0 10px 30px rgba(255,90,31,.35);position:relative;transition:transform .05s linear}
+  #pBoard .nose{position:absolute;top:14px;width:100%;text-align:center;font-size:11px;font-weight:900;color:#fff}
+  #pTrick{font-family:Impact,"Arial Black",sans-serif;font-size:42px;text-align:center;min-height:50px}
+  #pTrick.bump{animation:bump .4s}
+  @keyframes bump{0%{transform:scale(1.4);color:var(--acc)}100%{transform:scale(1)}}
+  #pScore{text-align:center;color:var(--acc2);font-weight:700;min-height:20px}
+  #pDebug{text-align:center;color:var(--mut);font-size:12px;min-height:16px}
+  .prow{display:flex;gap:10px}.prow button{flex:1}
+  label.sl{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px}
+  #pushZone{flex:1;min-height:110px;border-radius:20px;border:2px dashed #3a3a48;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:var(--mut)}
+  #pushZone.hit{background:rgba(45,226,200,.15);border-color:var(--acc2);color:var(--acc2)}
+</style>
+</head>
+<body>
+
+<!-- ============ ACCUEIL ============ -->
+<div id="home" class="screen hidden">
+  <h1>PHONE<span>BOARD</span></h1>
+  <p class="sub">Ton téléphone devient un skateboard. Ouvre le mode Écran sur ton PC, scanne le QR code avec ton téléphone, et envoie des tricks.</p>
+  <div class="modes">
+    <div class="mode" id="goPC"><div class="ico">🖥️</div><b>Écran (PC)</b><small>Affiche le skate en 3D et le QR code</small></div>
+    <div class="mode" id="goPhone"><div class="ico">📱</div><b>Manette (téléphone)</b><small>Utilise le gyroscope pour rider</small></div>
+    <div class="mode soon"><div class="ico">🌆</div><b>Free Skate</b><small>Bientôt : monde 3D libre</small></div>
+  </div>
+</div>
+
+<!-- ============ MODE PC ============ -->
+<div id="pc" class="screen hidden">
+  <div id="scene"></div>
+  <div id="hud">
+    <div id="hudTL">
+      <div class="badge"><span id="dot"></span><span id="status">Initialisation…</span></div>
+      <div class="badge">Code : <b id="codeSmall">-----</b><button id="btnShowQR">QR</button></div>
+    </div>
+    <div id="hudTR"><div id="score">0</div><div id="comboLbl"></div><div id="comboBar"></div><div id="speedLbl"></div></div>
+    <div id="popup"><div id="popName"></div><div id="popPts"></div></div>
+    <div id="manualLbl"></div>
+    <div id="history"></div>
+    <div id="help">Clavier : ← → tourner · ↑ pousser · Espace ollie · 1-9 tricks · M manual</div>
+  </div>
+  <div id="connect" class="overlay">
+    <div class="panel">
+      <h1 style="font-size:44px">PHONE<span>BOARD</span></h1>
+      <p>Scanne ce QR code avec ton téléphone</p>
+      <div id="qr">Création de la salle…</div>
+      <p>ou ouvre cette page sur ton téléphone, choisis « Manette » et entre le code :</p>
+      <div id="code" class="bigcode">-----</div>
+      <div id="url"></div>
+      <div id="warn"></div>
+      <button id="btnDemo" class="ghost">Jouer au clavier (démo)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODE TÉLÉPHONE ============ -->
+<div id="phone" class="screen hidden">
+  <div id="pJoin">
+    <h1>PHONE<span>BOARD</span></h1>
+    <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+    <button id="btnStart" class="primary">Activer les capteurs et se connecter</button>
+    <div class="status" id="pJoinStatus"></div>
+    <div id="pWarn"></div>
+    <ol class="howto">
+      <li>Verrouille la rotation de l'écran (mode portrait).</li>
+      <li>Tiens le téléphone à plat, écran vers le haut. Le haut du téléphone est le <b>nose</b>.</li>
+      <li>Fais tourner le téléphone dans tes mains au-dessus d'un lit ou d'un canapé pour faire tes tricks.</li>
+    </ol>
+  </div>
+  <div id="pCtrl" class="hidden">
+    <div class="status" id="pStatus"></div>
+    <div id="pBoardWrap"><div id="pBoard"><div class="nose">▲ NOSE</div></div></div>
+    <div id="pTrick">Prêt</div>
+    <div id="pScore"></div>
+    <div id="pDebug"></div>
+    <div class="prow"><button id="btnCal">🎯 Calibrer</button><button id="btnStance">Regular</button></div>
+    <label class="sl">Sensibilité<input type="range" id="sens" min="0.6" max="1.6" step="0.1" value="1"></label>
+    <div id="pushZone">TAP = POUSSER</div>
+  </div>
+</div>
+
+<script>
+/* =================== COMMUN =================== */
+const PREFIX = 'phoneboard-v1-';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const D2R = Math.PI / 180;
+
+// flip = tours sur l'axe long (360°), spin = demi-tours à plat (180°), vert = tours bout-à-bout (360°)
+const TRICKS = {
+  'Ollie':           {pts:100, flip:0,  spin:0,  vert:0},
+  'Kickflip':        {pts:300, flip:1,  spin:0,  vert:0},
+  'Heelflip':        {pts:300, flip:-1, spin:0,  vert:0},
+  'Pop Shove-it':    {pts:200, flip:0,  spin:1,  vert:0},
+  'FS Pop Shove-it': {pts:200, flip:0,  spin:-1, vert:0},
+  '360 Shove-it':    {pts:450, flip:0,  spin:2,  vert:0},
+  'Varial Kickflip': {pts:500, flip:1,  spin:1,  vert:0},
+  'Varial Heelflip': {pts:500, flip:-1, spin:-1, vert:0},
+  '360 Flip':        {pts:800, flip:1,  spin:2,  vert:0},
+  'Laser Flip':      {pts:800, flip:-1, spin:-2, vert:0},
+  'Double Kickflip': {pts:700, flip:2,  spin:0,  vert:0},
+  'Double Heelflip': {pts:700, flip:-2, spin:0,  vert:0},
+  'Impossible':      {pts:600, flip:0,  spin:0,  vert:1}
+};
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden')); $(id).classList.remove('hidden'); }
+function randCode(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<5;i++) s+=c[Math.random()*c.length|0]; return s; }
+
+/* =================== MODE PC =================== */
+let renderer, scene, camera, board, tilt, trickG, sun, ground, wheels=[], props=[];
+let hostPeer=null, phoneConn=null;
+const keys = {};
+const S = {x:0,z:0,h:0,speed:5,pitch:0,roll:0,tp:0,tr:0,trick:null,manual:null,manualStart:0,score:0,combo:0,lastTrickT:-99};
+const KEYMAP = {Space:'Ollie',Digit1:'Kickflip',Digit2:'Heelflip',Digit3:'Pop Shove-it',Digit4:'360 Shove-it',
+  Digit5:'Varial Kickflip',Digit6:'360 Flip',Digit7:'Double Kickflip',Digit8:'Impossible',Digit9:'Laser Flip'};
+
+function startPC(){
+  show('pc');
+  initScene();
+  setupHost();
+  const local = ['localhost','127.0.0.1'].includes(location.hostname);
+  if(location.protocol!=='https:' && !local)
+    $('warn').textContent = "⚠️ Cette page doit être hébergée en HTTPS (Netlify, GitHub Pages…) pour que le téléphone puisse l'ouvrir et lire son gyroscope.";
+  addEventListener('keydown', onKey);
+  addEventListener('keyup', e => keys[e.code]=false);
+  $('btnDemo').onclick = () => $('connect').classList.add('hidden');
+  $('btnShowQR').onclick = () => $('connect').classList.toggle('hidden');
+  addEventListener('resize', resize); resize();
+  requestAnimationFrame(loop);
+}
+
+function setStatus(t, on){ $('status').textContent=t; $('dot').classList.toggle('on', !!on); }
+
+function setupHost(){
+  const code = randCode();
+  hostPeer = new Peer(PREFIX + code);
+  hostPeer.on('open', () => {
+    const url = location.origin + location.pathname + '?join=' + code;
+    $('qr').innerHTML = '';
+    new QRCode($('qr'), {text:url, width:240, height:240, colorDark:'#000', colorLight:'#fff', correctLevel:QRCode.CorrectLevel.M});
+    $('code').textContent = code; $('codeSmall').textContent = code; $('url').textContent = url;
+    setStatus('En attente du téléphone…');
+  });
+  hostPeer.on('error', e => {
+    if(e.type==='unavailable-id'){ hostPeer.destroy(); setupHost(); }
+    else setStatus('Erreur réseau : ' + e.type);
+  });
+  hostPeer.on('disconnected', () => { try{ hostPeer.reconnect(); }catch(_){} });
+  hostPeer.on('connection', conn => {
+    if(phoneConn) try{ phoneConn.close(); }catch(_){}
+    phoneConn = conn;
+    conn.on('open', () => { $('connect').classList.add('hidden'); setStatus('📱 Téléphone connecté', true); });
+    conn.on('data', onPhoneData);
+    conn.on('close', () => {
+      if(phoneConn===conn){ phoneConn=null; setStatus('Téléphone déconnecté'); $('connect').classList.remove('hidden'); S.tp=0; S.tr=0; setManual(null); }
+    });
+  });
+}
+
+function onPhoneData(d){
+  if(!d || typeof d!=='object') return;
+  if(d.t==='o'){ S.tp=d.p; S.tr=d.r; }
+  else if(d.t==='trick') doTrick(d.n);
+  else if(d.t==='push') push();
+  else if(d.t==='manual') setManual(d.k||null);
+}
+
+function onKey(e){
+  keys[e.code]=true;
+  if(e.repeat) return;
+  if(KEYMAP[e.code]){ doTrick(KEYMAP[e.code]); e.preventDefault(); }
+  if(e.code==='ArrowUp'){ push(); e.preventDefault(); }
+  if(e.code==='KeyM'){ const k=S.manual?null:'Manual'; setManual(k); S.tp = k?0.4:0; }
+}
+
+function push(){ S.speed = Math.min(14, S.speed + 3); }
+
+function doTrick(name){
+  const def = TRICKS[name];
+  if(!def || S.trick) return;
+  const ollie = name==='Ollie';
+  S.trick = {name, t:0, dur: ollie?0.55:0.8, h: ollie?0.9:1.3};
+  award(name, def.pts);
+}
+
+function setManual(k){
+  const now = performance.now()/1000;
+  if(S.manual && S.manual!==k){
+    const dur = now - S.manualStart;
+    if(dur > 0.5) award(`${S.manual} ${dur.toFixed(1)}s`, Math.round(dur*150));
+  }
+  if(S.manual!==k){ S.manual=k; S.manualStart=now; }
+}
+
+function award(label, base){
+  const t = performance.now()/1000;
+  S.combo = (t - S.lastTrickT < 3) ? S.combo + 1 : 1;
+  S.lastTrickT = t;
+  const pts = base * S.combo;
+  S.score += pts;
+  $('score').textContent = S.score.toLocaleString('fr-FR');
+  const p = $('popup');
+  $('popName').textContent = label;
+  $('popPts').textContent = '+' + pts + (S.combo>1 ? `   ×${S.combo}` : '');
+  p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  const h = document.createElement('div');
+  h.innerHTML = `${label}<b>+${pts}</b>`;
+  $('history').prepend(h);
+  while($('history').children.length > 6) $('history').lastChild.remove();
+  if(phoneConn && phoneConn.open) phoneConn.send({t:'ack', n:label, pts, total:S.score, combo:S.combo});
+}
+
+/* ---------- Scène 3D ---------- */
+function canvasTex(w, h, draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'), w, h); return new THREE.CanvasTexture(c); }
+
+function initScene(){
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  $('scene').appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x8fc1ea);
+  scene.fog = new THREE.Fog(0x8fc1ea, 35, 130);
+  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
+  camera.position.set(0, 2, 5);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 0.75));
+  sun = new THREE.DirectionalLight(0xfff3e0, 0.95);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {left:-8, right:8, top:8, bottom:-8, near:1, far:60});
+  scene.add(sun); scene.add(sun.target);
+
+  const gTex = canvasTex(256, 256, (g) => {
+    g.fillStyle='#a3a29c'; g.fillRect(0,0,256,256);
+    for(let i=0;i<5000;i++){ const v=120+Math.random()*70|0; g.fillStyle=`rgba(${v},${v},${v-6},.35)`; g.fillRect(Math.random()*256, Math.random()*256, 2, 2); }
+    g.strokeStyle='rgba(55,55,55,.6)'; g.lineWidth=3; g.strokeRect(0,0,256,256);
+  });
+  gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(50, 50); gTex.anisotropy = 8;
+  ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({map:gTex}));
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
+  scene.add(ground);
+
+  board = buildBoard();
+  scene.add(board);
+
+  const coneMat = new THREE.MeshLambertMaterial({color:0xff6b1a});
+  const ledgeMat = new THREE.MeshLambertMaterial({color:0x6f7680});
+  const boxMat = new THREE.MeshLambertMaterial({color:0x2de2c8});
+  for(let i=0;i<45;i++){
+    let m;
+    const r = Math.random();
+    if(r < 0.55) m = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 12), coneMat), m.userData.y = 0.35;
+    else if(r < 0.85) m = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 0.8), ledgeMat), m.userData.y = 0.25;
+    else m = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), boxMat), m.userData.y = 0.5;
+    m.castShadow = true; m.receiveShadow = true;
+    const a = Math.random()*Math.PI*2, d = 8 + Math.random()*60;
+    m.position.set(Math.cos(a)*d, m.userData.y, Math.sin(a)*d);
+    m.rotation.y = Math.random()*Math.PI;
+    scene.add(m); props.push(m);
+  }
+}
+
+function buildBoard(){
+  const root = new THREE.Group();
+  tilt = new THREE.Group(); trickG = new THREE.Group();
+  root.add(tilt); tilt.add(trickG);
+
+  const W = 0.42, L = 1.6, R = W/2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-W/2, -L/2 + R);
+  shape.lineTo(-W/2, L/2 - R);
+  shape.absarc(0, L/2 - R, R, Math.PI, 0, true);
+  shape.lineTo(W/2, -L/2 + R);
+  shape.absarc(0, -L/2 + R, R, 0, Math.PI, true);
+
+  const deckGeo = new THREE.ExtrudeGeometry(shape, {depth:0.04, bevelEnabled:true, bevelThickness:0.01, bevelSize:0.01, bevelSegments:2, curveSegments:24});
+  deckGeo.rotateX(-Math.PI/2);
+  const deck = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({color:0xd9a066, roughness:.7}));
+  deck.castShadow = true; trickG.add(deck);
+
+  const fitTex = t => { t.repeat.set(1/W, 1/L); t.offset.set(0.5, 0.5); return t; };
+  const gripTex = fitTex(canvasTex(128, 512, (g,w,h) => {
+    g.fillStyle='#18181c'; g.fillRect(0,0,w,h);
+    for(let i=0;i<6000;i++){ g.fillStyle=`rgba(255,255,255,${Math.random()*.08})`; g.fillRect(Math.random()*w, Math.random()*h, 1.5, 1.5); }
+  }));
+  const gripGeo = new THREE.ShapeGeometry(shape, 24); gripGeo.rotateX(-Math.PI/2);
+  const grip = new THREE.Mesh(gripGeo, new THREE.MeshStandardMaterial({map:gripTex, roughness:1}));
+  grip.position.y = 0.0515; trickG.add(grip);
+
+  const botTex = fitTex(canvasTex(128, 512, (g,w,h) => {
+    const gr = g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#ff5a1f'); gr.addColorStop(.5,'#ffb03c'); gr.addColorStop(1,'#2de2c8');
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+    g.fillStyle='rgba(0,0,0,.18)'; for(let y=0;y<h;y+=40) g.fillRect(0,y,w,14);
+    g.save(); g.translate(w/2,h/2); g.rotate(-Math.PI/2);
+    g.fillStyle='#fff'; g.font='bold 46px Impact, Arial Black'; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText('PHONEBOARD', 0, 0); g.restore();
+  }));
+  const botGeo = new THREE.ShapeGeometry(shape, 24); botGeo.rotateX(Math.PI/2);
+  const bottom = new THREE.Mesh(botGeo, new THREE.MeshStandardMaterial({map:botTex, roughness:.6}));
+  bottom.position.y = -0.0115; trickG.add(bottom);
+
+  const metal = new THREE.MeshStandardMaterial({color:0xb8bcc4, metalness:.8, roughness:.3});
+  const urethane = new THREE.MeshStandardMaterial({color:0xf2efe6, roughness:.5});
+  const hub = new THREE.MeshStandardMaterial({color:0xff5a1f, roughness:.5});
+  [-0.55, 0.55].forEach(z => {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.12), metal); base.position.set(0, -0.03, z);
+    const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.06), metal); hanger.position.set(0, -0.075, z);
+    const axleGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.52, 8); axleGeo.rotateZ(Math.PI/2);
+    const axle = new THREE.Mesh(axleGeo, metal); axle.position.set(0, -0.1, z);
+    [base, hanger, axle].forEach(m => { m.castShadow = true; trickG.add(m); });
+    [-0.23, 0.23].forEach(x => {
+      const w = new THREE.Group();
+      const tg = new THREE.CylinderGeometry(0.06, 0.06, 0.06, 20); tg.rotateZ(Math.PI/2);
+      const tire = new THREE.Mesh(tg, urethane); tire.castShadow = true;
+      const mark = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.1, 0.02), hub);
+      w.add(tire); w.add(mark);
+      w.position.set(x, -0.1, z);
+      trickG.add(w); wheels.push(w);
+    });
+  });
+  return root;
+}
+
+function resize(){
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+}
+
+let lastFrame = performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastFrame)/1000); lastFrame = now;
+  update(dt);
+  renderer.render(scene, camera);
+}
+
+const easeIO = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+
+function update(dt){
+  const now = performance.now()/1000;
+
+  if(!S.trick){ const k = Math.min(1, dt*12); S.pitch += (S.tp - S.pitch)*k; S.roll += (S.tr - S.roll)*k; }
+
+  let steer = clamp(S.roll, -0.6, 0.6);
+  if(keys.ArrowLeft) steer -= 0.4;
+  if(keys.ArrowRight) steer += 0.4;
+  S.speed = Math.max(0, S.speed - (0.25 + S.speed*0.04)*dt);
+  if(!S.trick) S.h -= steer * 1.8 * dt * Math.min(1, S.speed/2.5);
+  S.x -= Math.sin(S.h)*S.speed*dt;
+  S.z -= Math.cos(S.h)*S.speed*dt;
+
+  board.position.set(S.x, 0.16, S.z);
+  board.rotation.y = S.h;
+  const pc = clamp(S.pitch, -0.45, 0.45), rc = clamp(S.roll, -0.3, 0.3);
+  tilt.rotation.set(pc, 0, -rc*0.6);
+  tilt.position.y = 0.8*Math.sin(Math.abs(pc));
+
+  if(S.trick){
+    const tr = S.trick, d = TRICKS[tr.name];
+    tr.t += dt/tr.dur;
+    const k = Math.min(1, tr.t);
+    const e = easeIO(clamp((k - 0.08)/0.8, 0, 1));
+    trickG.position.y = 4*tr.h*k*(1 - k);
+    const popTilt = 0.3*Math.sin(2*Math.PI*k)*(1 - k);
+    trickG.rotation.set(d.vert*2*Math.PI*e + popTilt, d.spin*Math.PI*e, d.flip*2*Math.PI*e, 'YXZ');
+    if(k >= 1){ trickG.rotation.set(0,0,0); trickG.position.y = 0; S.trick = null; }
+  }
+
+  wheels.forEach(w => w.rotation.x -= S.speed*dt/0.06);
+
+  ground.position.set(Math.round(S.x/8)*8, 0, Math.round(S.z/8)*8);
+  sun.position.set(S.x + 10, 20, S.z + 8);
+  sun.target.position.set(S.x, 0, S.z);
+
+  const fx = -Math.sin(S.h), fz = -Math.cos(S.h);
+  props.forEach(p => {
+    const dx = p.position.x - S.x, dz = p.position.z - S.z;
+    if(dx*dx + dz*dz > 70*70){
+      const ahead = 40 + Math.random()*28, side = (Math.random() - .5)*60;
+      p.position.set(S.x + fx*ahead - fz*side, p.userData.y, S.z + fz*ahead + fx*side);
+    }
+  });
+
+  const jumpY = trickG.position.y + tilt.position.y;
+  const tx = S.x - fx*4.2, tz = S.z - fz*4.2;
+  const kc = Math.min(1, dt*4);
+  camera.position.x += (tx - camera.position.x)*kc;
+  camera.position.y += (1.9 + jumpY*0.3 - camera.position.y)*kc;
+  camera.position.z += (tz - camera.position.z)*kc;
+  camera.lookAt(S.x + fx*1.5, 0.5 + jumpY*0.5, S.z + fz*1.5);
+
+  const left = 3 - (now - S.lastTrickT);
+  $('comboLbl').textContent = (left > 0 && S.combo > 1) ? `COMBO ×${S.combo}` : '';
+  $('comboBar').style.width = left > 0 ? (left/3*160) + 'px' : '0';
+  $('speedLbl').textContent = Math.round(S.speed*0.5*3.6) + ' km/h';
+  $('manualLbl').textContent = S.manual ? `${S.manual.toUpperCase()}  ${(now - S.manualStart).toFixed(1)}s` : '';
+}
+
+/* =================== MODE TÉLÉPHONE =================== */
+let peer=null, conn=null, stance=1, sens=1;
+const calib = {b:0, g:0}, ori = {b:0, g:0, ok:false};
+const det = {active:false, a:0, b:0, g:0, start:0, quiet:0};
+let lastMotion=0, lastTrickT=0, pendingOllie=0, manualCand=null, manualSince=0, manualSent=null, hasGyro=false;
+
+function startPhone(code){
+  show('phone');
+  document.body.classList.add('phoneMode');
+  $('joinCode').value = code || '';
+  if(!window.isSecureContext) $('pWarn').textContent = "⚠️ Page non sécurisée (HTTP) : le navigateur bloquera le gyroscope. Ouvre la version HTTPS.";
+  $('btnStart').onclick = async () => {
+    const c = $('joinCode').value.trim().toUpperCase();
+    if(c.length < 5){ setPStatus('Entre le code affiché sur le PC'); return; }
+    if(!(await enableSensors())) return;
+    connectTo(c);
+  };
+  $('btnCal').onclick = calibrate;
+  $('btnStance').onclick = () => { stance *= -1; $('btnStance').textContent = stance > 0 ? 'Regular' : 'Goofy'; };
+  $('sens').oninput = e => sens = parseFloat(e.target.value);
+  $('pushZone').addEventListener('pointerdown', e => {
+    e.preventDefault(); send({t:'push'});
+    const z = $('pushZone'); z.classList.add('hit'); setTimeout(() => z.classList.remove('hit'), 120);
+  });
+  setInterval(phoneTick, 33);
+}
+
+function setPStatus(t){ $('pJoinStatus').textContent = t; $('pStatus').textContent = t; }
+function send(o){ if(conn && conn.open) conn.send(o); }
+
+async function enableSensors(){
+  try{
+    if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+      if(await DeviceMotionEvent.requestPermission() !== 'granted') throw new Error('refus');
+    }
+    if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+      await DeviceOrientationEvent.requestPermission();
+    }
+  }catch(e){ setPStatus("Accès aux capteurs refusé. Autorise « Mouvement et orientation » dans les réglages du navigateur."); return false; }
+  addEventListener('devicemotion', onMotion);
+  addEventListener('deviceorientation', onOrient);
+  try{ await navigator.wakeLock.request('screen'); }catch(_){}
+  setTimeout(() => { if(!hasGyro) $('pWarn').textContent = "⚠️ Aucun gyroscope détecté sur cet appareil."; }, 2000);
+  return true;
+}
+
+function connectTo(code){
+  setPStatus('Connexion au PC…');
+  if(peer) try{ peer.destroy(); }catch(_){}
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect(PREFIX + code, {reliable:true});
+    conn.on('open', () => {
+      setPStatus('✓ Connecté · code ' + code);
+      $('pJoin').classList.add('hidden'); $('pCtrl').classList.remove('hidden');
+      setTimeout(calibrate, 400);
+    });
+    conn.on('data', d => {
+      if(d && d.t === 'ack') $('pScore').textContent = `+${d.pts}${d.combo > 1 ? ' ×' + d.combo : ''} · total ${d.total.toLocaleString('fr-FR')}`;
+    });
+    conn.on('close', () => { setPStatus('Déconnecté du PC'); $('pCtrl').classList.add('hidden'); $('pJoin').classList.remove('hidden'); });
+  });
+  peer.on('error', e => setPStatus(e.type === 'peer-unavailable' ? 'Code introuvable. Vérifie le code affiché sur le PC.' : 'Erreur réseau : ' + e.type));
+}
+
+function calibrate(){
+  calib.b = ori.b; calib.g = ori.g;
+  $('pTrick').textContent = 'Calibré ✓';
+}
+
+function onOrient(e){
+  if(e.beta == null) return;
+  ori.b = e.beta; ori.g = e.gamma; ori.ok = true;
+}
+
+function onMotion(e){
+  const r = e.rotationRate; if(!r) return;
+  if(r.alpha != null) hasGyro = true;
+  const now = performance.now();
+  const dt = lastMotion ? Math.min(0.05, (now - lastMotion)/1000) : 0.016;
+  lastMotion = now;
+  const ra = r.alpha || 0, rb = r.beta || 0, rg = r.gamma || 0;
+  const mag = Math.hypot(ra, rb, rg);
+  const az = (e.acceleration && e.acceleration.z) || 0;
+  const START = 260/sens, STOP = 90/sens, OLLIE = 10/sens;
+
+  if(!det.active){
+    if(mag > START && now - lastTrickT > 350){
+      Object.assign(det, {active:true, a:ra*dt, b:rb*dt, g:rg*dt, start:now, quiet:0});
+      pendingOllie = 0;
+      return;
+    }
+    if(az > OLLIE && !pendingOllie && now - lastTrickT > 700) pendingOllie = now;
+    if(pendingOllie && now - pendingOllie > 200){ pendingOllie = 0; emitTrick('Ollie'); }
+  } else {
+    det.a += ra*dt; det.b += rb*dt; det.g += rg*dt;
+    if(mag < STOP){ if(!det.quiet) det.quiet = now; if(now - det.quiet > 130) finishDet(now); }
+    else det.quiet = 0;
+    if(det.active && now - det.start > 1600) finishDet(now);
+  }
+}
+
+function finishDet(now){
+  det.active = false; lastTrickT = now;
+  $('pDebug').textContent = `flip ${Math.round(det.g)}° · spin ${Math.round(det.a)}° · vert ${Math.round(det.b)}°`;
+  const name = classify(det.a, det.b, det.g);
+  if(name) emitTrick(name);
+}
+
+function classify(a, b, g){
+  const A = Math.abs(a), B = Math.abs(b), G = Math.abs(g);
+  const flips = Math.floor((G + 80)/360);
+  const spins = Math.floor((A + 50)/180);
+  const vert = Math.floor((B + 80)/360);
+  const fdir = Math.sign(g)*stance, sdir = Math.sign(a)*stance;
+  if(vert >= 1 && B > G && B > A) return 'Impossible';
+  if(flips >= 1 && spins >= 2) return fdir > 0 ? '360 Flip' : 'Laser Flip';
+  if(flips >= 1 && spins === 1) return fdir > 0 ? 'Varial Kickflip' : 'Varial Heelflip';
+  if(flips >= 2) return fdir > 0 ? 'Double Kickflip' : 'Double Heelflip';
+  if(flips === 1) return fdir > 0 ? 'Kickflip' : 'Heelflip';
+  if(spins >= 2) return '360 Shove-it';
+  if(spins === 1) return sdir > 0 ? 'Pop Shove-it' : 'FS Pop Shove-it';
+  return null;
+}
+
+function emitTrick(n){
+  lastTrickT = performance.now();
+  send({t:'trick', n});
+  const el = $('pTrick');
+  el.textContent = n; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  if(navigator.vibrate) navigator.vibrate(n === 'Ollie' ? 30 : [30, 40, 30]);
+}
+
+function phoneTick(){
+  if(!ori.ok) return;
+  const now = performance.now();
+  const p = ori.b - calib.b, r = ori.g - calib.g;
+  $('pBoard').style.transform = `rotateX(${clamp(-p, -60, 60)}deg) rotateY(${clamp(r, -60, 60)}deg)`;
+  if(det.active || now - lastTrickT < 350){ manualCand = null; return; }
+  send({t:'o', p:p*D2R, r:r*D2R});
+  const mk = p > 22 ? 'Manual' : p < -22 ? 'Nose Manual' : null;
+  if(mk !== manualCand){ manualCand = mk; manualSince = now; }
+  const act = (mk && now - manualSince > 350) ? mk : null;
+  if(act !== manualSent){ manualSent = act; send({t:'manual', k:act}); }
+}
+
+/* =================== ROUTEUR =================== */
+$('goPC').onclick = startPC;
+$('goPhone').onclick = () => startPhone('');
+if(matchMedia('(pointer:coarse)').matches) $('goPhone').classList.add('reco');
+const joinParam = new URLSearchParams(location.search).get('join');
+if(joinParam) startPhone(joinParam.toUpperCase()); else show('home');
+</script>
+</body>
+</html>
